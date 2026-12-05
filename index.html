@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#070b1a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Mã Lỗi">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Tra Mã Lỗi</title>
+<style>
+:root{color-scheme:dark;--bg:#070b1a;--glass:rgba(22,32,68,.55);--line:rgba(140,170,255,.16);--ink:#e8eeff;--mute:#93a0c8;--cy:#22e3ff;--vi:#9b6bff;--ok:#2bf5a0;--warn:#ffb547;--grad:linear-gradient(120deg,var(--cy),var(--vi))}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%}
+body{color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;background:radial-gradient(700px 400px at 0% -10%,rgba(34,227,255,.15),transparent 60%),radial-gradient(600px 500px at 110% 0%,rgba(155,107,255,.17),transparent 60%),var(--bg);background-attachment:fixed;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--cy);outline-offset:2px}
+.wrap{max-width:720px;margin:0 auto;padding:0 14px 40px}
+.glass{background:var(--glass);border:1px solid var(--line);border-radius:20px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.mono{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-weight:700}
+.muted{color:var(--mute)}.small{font-size:13px}
+header{display:flex;align-items:center;gap:10px;padding:14px 0 12px}
+header h1{font-size:19px;margin:0;line-height:1.1}
+.led{width:9px;height:9px;border-radius:50%;flex:none;background:var(--mute)}
+.led.ok{background:var(--ok);box-shadow:0 0 10px var(--ok)}.led.warn{background:var(--warn);box-shadow:0 0 10px var(--warn)}
+.stat{margin-left:auto;display:flex;align-items:center;gap:7px;font-size:12px;color:var(--mute);background:none;border:0;cursor:pointer;min-height:44px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.04);white-space:nowrap;cursor:pointer}
+.chip.on{border-color:transparent;background:var(--grad);color:#061024;font-weight:700}
+.qbox{position:relative}
+.qbox input{width:100%;min-height:62px;padding:0 54px 0 18px;border-radius:18px;border:1px solid rgba(34,227,255,.4);background:rgba(3,7,20,.8);font:700 26px/1 ui-monospace,Menlo,monospace;letter-spacing:.04em;box-shadow:0 0 0 4px rgba(34,227,255,.06)}
+.qbox input::placeholder{font:500 15px system-ui,sans-serif;letter-spacing:0;color:#6c7aa6}
+.qbox button{position:absolute;right:8px;top:9px;width:44px;height:44px;border:0;border-radius:12px;background:rgba(255,255,255,.06);font-size:22px;cursor:pointer}
+.res{display:grid;gap:12px;margin-top:14px}
+.card{padding:16px 18px;position:relative;overflow:hidden}
+.card::before{content:"";position:absolute;inset:0 0 auto;height:3px;background:var(--grad)}
+.ch{display:flex;gap:14px;align-items:center;margin-bottom:8px}
+.badge{flex:none;min-width:74px;padding:8px 10px;border-radius:14px;text-align:center;font:700 26px/1 ui-monospace,Menlo,monospace;color:var(--cy);background:rgba(34,227,255,.1);border:1px solid rgba(34,227,255,.4);text-shadow:0 0 12px rgba(34,227,255,.5)}
+.cn{font-size:18px;font-weight:700;line-height:1.3}
+.sec{margin-top:10px}.sec b{display:block;font-size:13px;color:var(--cy)}.sec.note b{color:var(--warn)}
+.sec p{margin:2px 0 0;white-space:pre-line}
+.mini{display:flex;gap:12px;align-items:center;width:100%;padding:12px 14px;text-align:left;border-radius:16px;border:1px solid var(--line);background:rgba(255,255,255,.03);cursor:pointer}
+.mini .mono{color:var(--cy);min-width:56px}
+.empty{padding:20px;text-align:center;color:var(--mute)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <img src="icon-192.png" width="36" height="36" alt="" style="border-radius:10px">
+  <div><h1>Tra Mã Lỗi</h1><div class="small muted" id="ver">Đang tải…</div></div>
+  <button class="stat" id="stat" title="Bấm để cập nhật"><span id="st">…</span><span class="led" id="led"></span></button>
+</header>
+<div class="glass" style="padding:14px">
+  <div class="chips" id="chips"></div>
+  <div class="qbox">
+    <input id="q" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="search" placeholder="Nhập mã lỗi: E41, 41… hoặc từ khóa" aria-label="Mã lỗi">
+    <button id="qc" aria-label="Xóa">×</button>
+  </div>
+</div>
+<div class="res" id="res"></div>
+</div>
+
+<script src="config.js"></script>
+<script>
+{
+const API = window.API_URL || '';
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS = { get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}, set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}} };
+const norm = c => { const s=String(c||'').toUpperCase().replace(/[^A-Z0-9]/g,''); const m=s.match(/^[A-Z]*?(\d+)([A-Z]?)$/); return m?String(parseInt(m[1],10))+m[2]:s; };
+const fold = s => String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/g,'d');
+
+let data = LS.get('data', null);     // dữ liệu lưu trên máy → dùng offline
+let cur = LS.get('cur', null);
+let synced = false;
+
+function setStat(msg) {
+  const ok = synced && navigator.onLine;
+  $('#led').className = 'led ' + (ok ? 'ok' : 'warn');
+  $('#st').textContent = msg || (ok ? 'Đã cập nhật' : 'Ngoại tuyến');
+  if (data) { const n = data.ctrls.reduce((a,c) => a + c.codes.length, 0); $('#ver').textContent = `${data.ctrls.length} loại tủ · ${n} mã lỗi`; }
+}
+
+const sortC = a => [...a].sort((x,y) => (x.order ?? 0) - (y.order ?? 0));
+function render() {
+  const cs = sortC(data?.ctrls || []);
+  if (!cs.find(c => c.id === cur)) cur = cs[0]?.id || null;
+  $('#chips').innerHTML = cs.map(c => `<button class="chip${c.id===cur?' on':''}" data-id="${esc(c.id)}">${esc(c.name)}</button>`).join('');
+  search(); setStat();
+}
+const full = x => `<article class="card glass"><div class="ch"><div class="badge">${esc(x.code)}</div><div class="cn">${esc(x.name)||'—'}</div></div>
+ ${x.cause?`<div class="sec"><b>Nguyên nhân</b><p>${esc(x.cause)}</p></div>`:''}
+ ${x.fix?`<div class="sec"><b>Cách xử lý</b><p>${esc(x.fix)}</p></div>`:''}
+ ${x.note?`<div class="sec note"><b>Ghi chú thực tế</b><p>${esc(x.note)}</p></div>`:''}</article>`;
+const mini = x => `<button class="mini" data-code="${esc(x.code)}"><span class="mono">${esc(x.code)}</span><span>${esc(x.name)}</span></button>`;
+function search() {
+  const q = $('#q').value.trim(), R = $('#res'), c = data?.ctrls.find(c => c.id === cur);
+  if (!data) { R.innerHTML = `<div class="empty glass">${navigator.onLine ? 'Đang tải dữ liệu lần đầu…' : 'Cần bật mạng một lần để tải dữ liệu về máy.'}</div>`; return; }
+  if (!c) { R.innerHTML = '<div class="empty glass">Chưa có dữ liệu mã lỗi.</div>'; return; }
+  if (!q) {
+    const rec = LS.get('recent', []).filter(r => r.c === cur);
+    R.innerHTML = `<div class="empty glass">Gõ mã lỗi như trên màn hình tủ.<br><span class="small">E41, Er41, 041 hay 41 đều được.</span>${rec.length?`<div class="chips" style="justify-content:center;margin-top:12px">${rec.map(r=>`<button class="chip" data-q="${esc(r.q)}">${esc(r.q)}</button>`).join('')}</div>`:''}</div>`;
+    return;
+  }
+  const k = norm(q);
+  if (/\d/.test(q)) {
+    const hit = c.codes.filter(x => norm(x.code) === k);
+    if (hit.length) { R.innerHTML = hit.map(full).join(''); remember(q); return; }
+    const near = c.codes.filter(x => norm(x.code).startsWith(k)).slice(0, 8);
+    const other = data.ctrls.filter(o => o.id !== cur && o.codes.some(x => norm(x.code) === k));
+    R.innerHTML = `<div class="empty glass">Không có mã <b class="mono">${esc(q.toUpperCase())}</b> trong ${esc(c.name)}.${other.length?`<br><span class="small">Có ở: ${other.map(o=>`<button class="chip" style="margin:6px 4px 0" data-id="${esc(o.id)}">${esc(o.name)}</button>`).join('')}</span>`:''}</div>${near.map(mini).join('')}`;
+    return;
+  }
+  const f = fold(q), hit = c.codes.filter(x => fold([x.name,x.cause,x.fix,x.note].join(' ')).includes(f)).slice(0, 30);
+  R.innerHTML = hit.length ? hit.map(mini).join('') : `<div class="empty glass">Không tìm thấy “${esc(q)}”.</div>`;
+}
+function remember(q) { let r = LS.get('recent', []).filter(x => !(x.c===cur && norm(x.q)===norm(q))); r.unshift({ c: cur, q: q.toUpperCase() }); LS.set('recent', r.slice(0, 20)); }
+$('#q').addEventListener('input', search);
+$('#qc').onclick = () => { $('#q').value = ''; search(); $('#q').focus(); };
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-id],[data-q],[data-code]'); if (!b) return;
+  if (b.dataset.id) { cur = b.dataset.id; LS.set('cur', cur); render(); }
+  else { $('#q').value = b.dataset.q || b.dataset.code; search(); }
+});
+
+/* Đồng bộ: hỏi số phiên bản trước (rất nhẹ), khác thì mới tải cả bộ */
+const get = (url, ms = 15000) => { const ac = new AbortController(); const t = setTimeout(() => ac.abort(), ms); return fetch(url, { signal: ac.signal }).then(r => { clearTimeout(t); if (!r.ok) throw new Error(r.status); return r.json(); }); };
+let busy = false;
+async function sync() {
+  if (busy || !navigator.onLine || !API.startsWith('https://')) { setStat(API.startsWith('https://') ? '' : 'Chưa cấu hình'); return; }
+  busy = true; setStat('Đang kiểm tra…');
+  try {
+    const m = await get(API + '?meta=1');
+    if (!data || m.version !== data.version) {
+      setStat('Đang tải dữ liệu mới…');
+      const d = await get(API);
+      if (d && Array.isArray(d.ctrls)) { data = d; LS.set('data', data); }
+    }
+    synced = true;
+  } catch (e) { synced = false; }
+  busy = false; render();
+}
+$('#stat').onclick = sync;
+addEventListener('online', sync);
+addEventListener('offline', () => { synced = false; setStat(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });
+
+render();
+sync();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>

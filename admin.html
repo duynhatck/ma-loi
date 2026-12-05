@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Quản trị · Tra Mã Lỗi</title>
+<link rel="icon" href="icon-192.png">
+<style>
+:root{color-scheme:dark;--bg:#070b1a;--glass:rgba(22,32,68,.55);--line:rgba(140,170,255,.16);--ink:#e8eeff;--mute:#93a0c8;--cy:#22e3ff;--vi:#9b6bff;--ok:#2bf5a0;--warn:#ffb547;--bad:#ff5c7a;--grad:linear-gradient(120deg,var(--cy),var(--vi))}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;color:var(--ink);font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:radial-gradient(800px 500px at 0% -10%,rgba(34,227,255,.14),transparent 60%),radial-gradient(700px 500px at 110% 0%,rgba(155,107,255,.16),transparent 60%),var(--bg);background-attachment:fixed}
+button,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--cy);outline-offset:2px}
+.wrap{max-width:960px;margin:0 auto;padding:0 16px 60px}
+.glass{background:var(--glass);border:1px solid var(--line);border-radius:18px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.pan{padding:16px;margin-bottom:14px}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:700}
+.btn{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.05);font-weight:600;cursor:pointer}
+.btn.pri{border:0;background:var(--grad);color:#061024}.btn.dng{color:var(--bad);border-color:rgba(255,92,122,.4)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.in{width:100%;min-height:44px;padding:9px 12px;border-radius:12px;border:1px solid var(--line);background:rgba(3,7,20,.7);font-size:16px}
+textarea.in{min-height:100px;resize:vertical}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.muted{color:var(--mute)}.small{font-size:13px}.hide{display:none!important}
+h2{font-size:17px;margin:0 0 10px}
+header{display:flex;align-items:center;gap:12px;padding:16px 0}
+header h1{font-size:19px;margin:0}
+.tabs{display:flex;gap:6px;padding:5px;border-radius:14px;margin-bottom:14px}
+.tabs button{flex:1;min-height:44px;border:0;border-radius:10px;background:none;color:var(--mute);font-weight:600;cursor:pointer}
+.tabs button.on{background:rgba(34,227,255,.12);color:var(--ink);box-shadow:inset 0 0 0 1px rgba(34,227,255,.35)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px}
+.chip{flex:none;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.04);white-space:nowrap;cursor:pointer}
+.chip.on{border-color:transparent;background:var(--grad);color:#061024;font-weight:700}
+.list{display:grid;gap:6px;margin-top:10px}
+.it{display:flex;gap:12px;align-items:center;width:100%;padding:10px 12px;text-align:left;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.03);cursor:pointer}
+.it .mono{color:var(--cy);min-width:60px}
+.tag{font-size:12px;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.tag.new{background:rgba(43,245,160,.12);color:var(--ok)}.tag.dup{background:rgba(255,181,71,.14);color:var(--warn)}.tag.bad{background:rgba(255,92,122,.14);color:var(--bad)}
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 16px;margin-bottom:14px;border-color:rgba(255,181,71,.4)}
+.pr{display:grid;grid-template-columns:24px 70px minmax(0,1fr) auto;gap:10px;align-items:start;padding:10px;border-radius:12px;background:rgba(255,255,255,.03);border:1px solid var(--line)}
+.pr input{width:18px;height:18px;margin-top:3px;accent-color:var(--cy)}
+.prog{height:6px;border-radius:9px;background:rgba(255,255,255,.06);overflow:hidden;margin-top:10px}.prog i{display:block;height:100%;width:0;background:var(--grad);transition:width .3s}
+.ov{position:fixed;inset:0;background:rgba(2,4,12,.72);display:grid;place-items:center;z-index:9;padding:12px}
+.ov .glass{width:min(640px,100%);max-height:92vh;overflow:auto;padding:18px;background:rgba(14,22,50,.97)}
+.f{display:grid;gap:4px;margin-bottom:10px}.f span{font-size:13px;color:var(--mute)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);padding:12px 18px;border-radius:12px;background:rgba(14,22,50,.97);border:1px solid var(--line);z-index:10;max-width:92vw}
+.login{max-width:380px;margin:12vh auto 0;padding:22px;display:grid;gap:12px}
+.pin{text-align:center;font:700 28px ui-monospace,Menlo,monospace;letter-spacing:.3em}
+.err{color:var(--bad);font-size:14px;min-height:20px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <img src="icon-192.png" width="34" height="34" alt="" style="border-radius:9px">
+  <div><h1>Quản trị · Tra Mã Lỗi</h1><div class="small muted" id="hdr"></div></div>
+  <button class="btn" id="out" style="margin-left:auto" hidden>Thoát</button>
+</header>
+
+<form class="login glass" id="vPin">
+  <h2 style="margin:0">Nhập mã PIN admin</h2>
+  <input class="in pin" id="pin" type="password" inputmode="numeric" autocomplete="off" required>
+  <label class="row small muted"><input type="checkbox" id="rem" style="width:18px;height:18px;accent-color:var(--cy)"> Nhớ trên máy này</label>
+  <div class="err" id="pErr"></div>
+  <button class="btn pri" id="pBtn">Vào quản trị</button>
+</form>
+
+<main id="vApp" class="hide">
+  <div class="bar glass hide" id="dirty"><span class="small" id="dirtyT" style="flex:1 1 200px"></span><button class="btn" id="discard">Hủy nháp</button><button class="btn pri" id="publish">Xuất bản</button></div>
+  <nav class="tabs glass"><button data-t="codes" class="on">Mã lỗi</button><button data-t="ai">Nhập bằng AI</button><button data-t="set">Cài đặt</button></nav>
+
+  <section data-v="codes">
+    <div class="pan glass">
+      <h2>Loại tủ</h2>
+      <div class="chips" id="cChips"></div>
+      <div class="row" style="margin-top:8px"><input class="in" id="newC" placeholder="Tên tủ mới, vd: STEP AS380" style="flex:1 1 220px"><button class="btn" id="addC">+ Thêm tủ</button></div>
+      <div class="row" style="margin-top:8px" id="cOps"><input class="in" id="renC" style="flex:1 1 220px" aria-label="Tên tủ"><button class="btn" id="renB">Đổi tên</button><button class="btn dng" id="delC">Xóa tủ</button></div>
+    </div>
+    <div class="pan glass">
+      <div class="row"><h2 style="margin:0" id="lt">Mã lỗi</h2><button class="btn pri" id="addK" style="margin-left:auto">+ Thêm mã</button></div>
+      <input class="in" id="flt" placeholder="Lọc mã hoặc từ khóa" style="margin-top:10px">
+      <div class="list" id="kList"></div>
+    </div>
+  </section>
+
+  <section data-v="ai" class="hide">
+    <div class="pan glass">
+      <h2>Nhập từ tài liệu</h2>
+      <p class="small muted" style="margin:0 0 10px">Thêm vào tủ đang chọn: <b id="aiT"></b></p>
+      <input class="in" type="file" id="file" accept=".pdf,.docx,.txt,.csv">
+      <textarea class="in" id="raw" style="margin-top:10px" placeholder="…hoặc dán nội dung bảng mã lỗi vào đây"></textarea>
+      <div class="row" style="margin-top:10px"><label class="row small"><input type="checkbox" id="tr" checked style="width:18px;height:18px;accent-color:var(--cy)"> Dịch sang tiếng Việt</label><button class="btn pri" id="ext" style="margin-left:auto">AI tách mã lỗi</button></div>
+      <div class="small muted" id="exS" style="margin-top:8px"></div>
+      <div class="prog hide" id="prog"><i></i></div>
+      <div id="pvW" class="hide"><div class="list" id="pv" style="max-height:480px;overflow:auto"></div>
+        <div class="row" style="margin-top:10px"><button class="btn" id="pvX">Bỏ</button><button class="btn pri" id="pvAdd" style="margin-left:auto">Thêm vào bản nháp</button></div></div>
+    </div>
+  </section>
+
+  <section data-v="set" class="hide">
+    <div class="pan glass">
+      <h2>AI tách mã lỗi (Google Gemini)</h2>
+      <p class="small muted" style="margin:0 0 10px">Lấy API key miễn phí tại aistudio.google.com → Get API key. Key chỉ lưu trên máy này.</p>
+      <label class="f"><span>Gemini API key</span><input class="in" id="gKey" type="password" autocomplete="off"></label>
+      <label class="f"><span>Model</span><input class="in" id="gModel"></label>
+      <button class="btn pri" id="gSave">Lưu</button>
+    </div>
+  </section>
+</main>
+</div>
+
+<div class="ov hide" id="ed"><div class="glass">
+  <h2 id="edT">Sửa mã lỗi</h2>
+  <label class="f"><span>Mã lỗi</span><input class="in mono" id="eCode"></label>
+  <label class="f"><span>Tên lỗi</span><input class="in" id="eName"></label>
+  <label class="f"><span>Nguyên nhân</span><textarea class="in" id="eCause"></textarea></label>
+  <label class="f"><span>Cách xử lý</span><textarea class="in" id="eFix"></textarea></label>
+  <label class="f"><span>Ghi chú thực tế</span><textarea class="in" id="eNote" style="min-height:70px"></textarea></label>
+  <div class="row"><button class="btn dng" id="eDel">Xóa mã</button><button class="btn" id="eX" style="margin-left:auto">Hủy</button><button class="btn pri" id="eOk">Lưu</button></div>
+</div></div>
+<div class="toast hide" id="toast"></div>
+
+<script src="config.js"></script>
+<script>
+{
+const API = window.API_URL || '';
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS = { get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}, set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){}} };
+const clone = o => JSON.parse(JSON.stringify(o));
+const norm = c => { const s=String(c||'').toUpperCase().replace(/[^A-Z0-9]/g,''); const m=s.match(/^[A-Z]*?(\d+)([A-Z]?)$/); return m?String(parseInt(m[1],10))+m[2]:s; };
+const fold = s => String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/g,'d');
+let tt; const toast = m => { const t=$('#toast'); t.textContent=m; t.classList.remove('hide'); clearTimeout(tt); tt=setTimeout(()=>t.classList.add('hide'),3500); };
+const FIELDS = ['code','name','cause','fix','note'], fid = k => '#e' + k[0].toUpperCase() + k.slice(1);
+
+/* ---------- gọi Google Apps Script ---------- */
+const getAll = async () => { const r = await fetch(API); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); };
+const post = async body => { const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) }); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); };
+
+/* ---------- state ---------- */
+let PIN = sessionStorage.getItem('pin') || LS.get('pin', '');
+let pub = { version: 0, ctrls: [] }, draft = null, cur = null, editIdx = -1, preview = [];
+const D = () => draft || pub;
+const touch = () => (draft ||= clone(pub));
+const sortC = a => [...a].sort((x,y) => (x.order??0) - (y.order??0));
+const diff = () => { if (!draft) return 0; const m = new Map(pub.ctrls.map(c=>[c.id,JSON.stringify(c)])); let n = 0; draft.ctrls.forEach(c => { if (m.get(c.id) !== JSON.stringify(c)) n++; m.delete(c.id); }); return n + m.size; };
+const saveDraft = () => { LS.set('adm-draft', { base: pub.version, draft }); render(); };
+
+/* ---------- PIN ---------- */
+async function enter(pin, remember) {
+  if (!API.startsWith('https://')) throw new Error('Chưa dán link Web App vào config.js');
+  const r = await post({ pin, action: 'check' });
+  if (!r.ok) throw new Error(r.error === 'wrong_pin' ? 'Sai mã PIN' : r.error);
+  PIN = pin; sessionStorage.setItem('pin', pin); if (remember) LS.set('pin', pin);
+  await load();
+  $('#vPin').classList.add('hide'); $('#vApp').classList.remove('hide'); $('#out').hidden = false;
+}
+$('#vPin').onsubmit = async e => { e.preventDefault(); $('#pErr').textContent = ''; $('#pBtn').disabled = true;
+  try { await enter($('#pin').value.trim(), $('#rem').checked); } catch (err) { $('#pErr').textContent = err.message; }
+  $('#pBtn').disabled = false; };
+$('#out').onclick = () => { sessionStorage.removeItem('pin'); LS.set('pin', null); location.reload(); };
+
+async function load() {
+  pub = await getAll();
+  const saved = LS.get('adm-draft', null);
+  draft = saved && saved.base === pub.version ? saved.draft : null;
+  if (saved?.draft && saved.base !== pub.version) toast('Bản nháp cũ đã bỏ vì dữ liệu đã thay đổi.');
+  $('#hdr').textContent = `Phiên bản ${pub.version}`;
+  render();
+}
+
+/* ---------- tabs ---------- */
+$('.tabs').onclick = e => { const b = e.target.closest('[data-t]'); if (!b) return;
+  $$('.tabs button').forEach(x => x.classList.toggle('on', x === b));
+  $$('[data-v]').forEach(s => s.classList.toggle('hide', s.dataset.v !== b.dataset.t)); };
+
+/* ---------- mã lỗi ---------- */
+function render() {
+  const d = D(), cs = sortC(d.ctrls);
+  if (!cs.find(c => c.id === cur)) cur = cs[0]?.id || null;
+  const c = d.ctrls.find(c => c.id === cur);
+  $('#cChips').innerHTML = cs.map(x => `<button class="chip${x.id===cur?' on':''}" data-id="${esc(x.id)}">${esc(x.name)} · ${x.codes.length}</button>`).join('') || '<span class="small muted">Chưa có tủ nào.</span>';
+  $('#cOps').classList.toggle('hide', !c); $('#renC').value = c?.name || '';
+  $('#lt').textContent = c ? `Mã lỗi · ${c.name}` : 'Mã lỗi'; $('#addK').disabled = !c; $('#aiT').textContent = c?.name || '(chưa chọn)';
+  const q = $('#flt').value.trim(), f = fold(q), k = norm(q);
+  const rows = (c?.codes||[]).map((x,i)=>[x,i]).filter(([x]) => !q || norm(x.code).startsWith(k) || fold(x.name+' '+x.cause+' '+x.fix).includes(f))
+    .sort((a,b) => norm(a[0].code).localeCompare(norm(b[0].code), undefined, { numeric: true }));
+  $('#kList').innerHTML = rows.map(([x,i]) => `<button class="it" data-i="${i}"><span class="mono">${esc(x.code)}</span><span style="flex:1">${esc(x.name)||'<span class=muted>(chưa có tên)</span>'}</span>${x.note?'<span class="tag dup">ghi chú</span>':''}</button>`).join('') || `<div class="small muted">${c?'Chưa có mã nào.':''}</div>`;
+  const n = diff(); $('#dirty').classList.toggle('hide', !n);
+  $('#dirtyT').textContent = `Bản nháp: ${n} tủ có thay đổi chưa xuất bản`;
+}
+$('#cChips').onclick = e => { const b = e.target.closest('[data-id]'); if (b) { cur = b.dataset.id; delArm = false; $('#delC').textContent = 'Xóa tủ'; render(); } };
+$('#flt').oninput = render;
+$('#addC').onclick = () => { const n = $('#newC').value.trim(); if (!n) return $('#newC').focus(); const d = touch();
+  if (d.ctrls.some(c => c.name.toLowerCase() === n.toLowerCase())) return toast('Tên tủ đã có');
+  const id = 'new-' + Date.now(); d.ctrls.push({ id, name: n, order: d.ctrls.length, codes: [] }); cur = id; $('#newC').value = ''; saveDraft(); };
+$('#renB').onclick = () => { const n = $('#renC').value.trim(); if (n) { touch().ctrls.find(c => c.id === cur).name = n; saveDraft(); } };
+let delArm = false;
+$('#delC').onclick = () => { if (!delArm) { delArm = true; $('#delC').textContent = 'Bấm lần nữa để xóa'; return; }
+  delArm = false; $('#delC').textContent = 'Xóa tủ'; const d = touch(); d.ctrls = d.ctrls.filter(c => c.id !== cur); cur = null; saveDraft(); };
+
+let eArm = false;
+function openEd(i) { editIdx = i; eArm = false; $('#eDel').textContent = 'Xóa mã';
+  const c = D().ctrls.find(c => c.id === cur), x = i >= 0 ? c.codes[i] : {};
+  $('#edT').textContent = i >= 0 ? 'Sửa mã lỗi' : 'Thêm mã · ' + c.name; $('#eDel').classList.toggle('hide', i < 0);
+  FIELDS.forEach(k => $(fid(k)).value = x[k] || ''); $('#ed').classList.remove('hide'); setTimeout(() => $(i >= 0 ? '#eName' : '#eCode').focus(), 50); }
+$('#kList').onclick = e => { const b = e.target.closest('[data-i]'); if (b) openEd(+b.dataset.i); };
+$('#addK').onclick = () => openEd(-1);
+$('#eX').onclick = () => $('#ed').classList.add('hide');
+$('#eOk').onclick = () => { const x = {}; FIELDS.forEach(k => x[k] = $(fid(k)).value.trim());
+  if (!x.code) return $('#eCode').focus(); x.code = x.code.toUpperCase();
+  const c = touch().ctrls.find(c => c.id === cur);
+  if (c.codes.some((y,j) => j !== editIdx && norm(y.code) === norm(x.code))) return toast(`Mã ${x.code} đã có trong ${c.name}`);
+  editIdx >= 0 ? (c.codes[editIdx] = x) : c.codes.push(x); $('#ed').classList.add('hide'); saveDraft(); };
+$('#eDel').onclick = () => { if (!eArm) { eArm = true; $('#eDel').textContent = 'Bấm lần nữa'; return; }
+  touch().ctrls.find(c => c.id === cur).codes.splice(editIdx, 1); $('#ed').classList.add('hide'); saveDraft(); };
+
+$('#discard').onclick = () => { draft = null; LS.set('adm-draft', null); render(); toast('Đã hủy bản nháp'); };
+$('#publish').onclick = async () => {
+  if (!draft) return; const b = $('#publish'); b.disabled = true; b.textContent = 'Đang lưu vào Sheet…';
+  try {
+    const r = await post({ pin: PIN, action: 'publish', base: pub.version, ctrls: sortC(draft.ctrls) });
+    if (!r.ok) throw new Error(r.error === 'conflict' ? 'Sheet vừa bị sửa ở nơi khác. Bấm Hủy nháp, tải lại trang rồi làm lại.' : r.error === 'wrong_pin' ? 'Sai PIN' : r.error);
+    pub = r.data; draft = null; LS.set('adm-draft', null); $('#hdr').textContent = `Phiên bản ${pub.version}`;
+    toast('Đã xuất bản — điện thoại nhân viên tự cập nhật khi có mạng.');
+  } catch (e) { toast('Chưa lưu được: ' + e.message); }
+  b.disabled = false; b.textContent = 'Xuất bản'; render();
+};
+
+/* ---------- AI (Gemini) ---------- */
+$('#gKey').value = LS.get('gKey', ''); $('#gModel').value = LS.get('gModel', 'gemini-2.5-flash');
+$('#gSave').onclick = () => { LS.set('gKey', $('#gKey').value.trim()); LS.set('gModel', $('#gModel').value.trim() || 'gemini-2.5-flash'); toast('Đã lưu'); };
+const loadJS = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error('Không tải được thư viện')); document.head.appendChild(s); });
+async function readFile(f) {
+  const n = f.name.toLowerCase();
+  if (n.endsWith('.pdf')) {
+    const P = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+    if (!window.pdfjsLib) { await loadJS(P + 'pdf.worker.min.js'); await loadJS(P + 'pdf.min.js'); pdfjsLib.GlobalWorkerOptions.workerSrc = P + 'pdf.worker.min.js'; }
+    const pdf = await pdfjsLib.getDocument({ data: await f.arrayBuffer() }).promise; let out = '';
+    for (let p = 1; p <= pdf.numPages; p++) { $('#exS').textContent = `Đang đọc trang ${p}/${pdf.numPages}…`;
+      const t = await (await pdf.getPage(p)).getTextContent(); out += `\n--- Trang ${p} ---\n` + t.items.map(i => i.str + (i.hasEOL ? '\n' : ' ')).join(''); }
+    return out; }
+  if (n.endsWith('.docx')) { if (!window.mammoth) await loadJS('https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js'); return (await mammoth.extractRawText({ arrayBuffer: await f.arrayBuffer() })).value; }
+  if (n.endsWith('.doc')) throw new Error('File .doc cũ chưa hỗ trợ — lưu lại thành .docx');
+  return await f.text(); }
+$('#file').onchange = async e => { const f = e.target.files[0]; if (!f) return;
+  try { const t = await readFile(f); $('#raw').value = t.trim(); $('#exS').textContent = `Đã đọc ${f.name}: ${t.length.toLocaleString('vi')} ký tự.` + (t.trim().length < 40 ? ' (Rất ít chữ — có thể là PDF scan.)' : ''); }
+  catch (err) { $('#exS').textContent = err.message; } };
+const chunks = (t, size = 12000) => { const out = []; let s = t; while (s.length > size) { let cut = s.lastIndexOf('\n', size); if (cut < size * .5) cut = size; out.push(s.slice(0, cut)); s = s.slice(cut); } if (s.trim()) out.push(s); return out; };
+async function gemini(prompt) {
+  const key = LS.get('gKey', ''), model = LS.get('gModel', 'gemini-2.5-flash');
+  if (!key) throw new Error('Chưa nhập Gemini API key (tab Cài đặt).');
+  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseMimeType: 'application/json', temperature: 0.1 } }) });
+  const j = await r.json(); if (!r.ok) throw new Error(j?.error?.message || ('HTTP ' + r.status));
+  return JSON.parse(j.candidates?.[0]?.content?.parts?.map(p => p.text).join('') || '{}'); }
+$('#ext').onclick = async () => {
+  const c = D().ctrls.find(c => c.id === cur); if (!c) return toast('Chọn hoặc thêm loại tủ ở tab Mã lỗi trước');
+  const txt = $('#raw').value.trim(); if (!txt) return toast('Chưa có nội dung');
+  const parts = chunks(txt), b = $('#ext'), pg = $('#prog'); b.disabled = true; pg.classList.remove('hide'); preview = [];
+  try { for (let i = 0; i < parts.length; i++) {
+      $('#exS').textContent = `AI đang phân tích phần ${i+1}/${parts.length}…`; pg.firstChild.style.width = (i / parts.length * 100) + '%';
+      const r = await gemini(`Bạn là kỹ sư thang máy. Văn bản dưới trích từ tài liệu tủ điều khiển "${c.name}". Chỉ lấy các dòng thuộc BẢNG MÃ LỖI / FAULT CODE (bỏ qua tham số, sơ đồ, mục lục). Không bịa mã không có trong văn bản.
+Trả về JSON: {"codes":[{"code":"E41","name":"tên lỗi","cause":"nguyên nhân","fix":"cách xử lý","sure":true}]}
+- code giữ đúng ký hiệu như tài liệu.
+- ${$('#tr').checked ? 'name/cause/fix viết tiếng Việt ngắn gọn, đúng thuật ngữ ngành thang máy.' : 'Giữ nguyên ngôn ngữ gốc.'}
+- Nhiều ý thì xuống dòng, mỗi ý một dòng.
+- sure=false nếu dòng bị vỡ/thiếu/không chắc.
+- Không có bảng mã lỗi thì trả {"codes":[]}.
+VĂN BẢN:
+${parts[i]}`);
+      for (const x of (r?.codes || [])) if (x?.code) preview.push({ code: String(x.code).toUpperCase().trim(), name: String(x.name||''), cause: String(x.cause||''), fix: String(x.fix||''), note: '', sure: x.sure !== false, on: true }); }
+    const seen = new Set(); preview = preview.filter(x => { const k = norm(x.code); if (seen.has(k)) return false; seen.add(k); return true; });
+    pg.firstChild.style.width = '100%'; $('#exS').textContent = `AI tìm thấy ${preview.length} mã. Kiểm tra rồi bấm thêm.`; renderPv(); }
+  catch (e) { $('#exS').textContent = 'Lỗi AI: ' + e.message; }
+  b.disabled = false; setTimeout(() => pg.classList.add('hide'), 800); };
+function renderPv() {
+  const c = D().ctrls.find(c => c.id === cur), have = new Set((c?.codes||[]).map(x => norm(x.code)));
+  $('#pvW').classList.toggle('hide', !preview.length);
+  $('#pv').innerHTML = preview.map((x,i) => { const t = !x.sure ? ['bad','Chưa chắc'] : have.has(norm(x.code)) ? ['dup','Ghi đè'] : ['new','Mới'];
+    return `<label class="pr"><input type="checkbox" data-p="${i}"${x.on?' checked':''}><span class="mono" style="color:var(--cy)">${esc(x.code)}</span><span><b>${esc(x.name)}</b><br><span class="small muted">${esc(x.cause.slice(0,160))}</span></span><span class="tag ${t[0]}">${t[1]}</span></label>`; }).join('');
+  $('#pvAdd').textContent = `Thêm ${preview.filter(x => x.on).length} mã vào bản nháp`; }
+$('#pv').onchange = e => { const i = e.target.dataset.p; if (i != null) { preview[i].on = e.target.checked; renderPv(); } };
+$('#pvX').onclick = () => { preview = []; renderPv(); };
+$('#pvAdd').onclick = () => { const c = touch().ctrls.find(c => c.id === cur); let n = 0;
+  for (const x of preview.filter(x => x.on)) { const { sure, on, ...y } = x; const j = c.codes.findIndex(z => norm(z.code) === norm(y.code));
+    if (j >= 0) { y.note = c.codes[j].note || ''; c.codes[j] = y; } else c.codes.push(y); n++; }
+  preview = []; renderPv(); saveDraft(); toast(`Đã thêm ${n} mã vào bản nháp — nhớ bấm Xuất bản`); };
+
+/* ---------- tự vào nếu đã nhớ PIN ---------- */
+if (PIN) enter(PIN, !!LS.get('pin', '')).catch(() => { PIN = ''; sessionStorage.removeItem('pin'); });
+}
+</script>
+</body>
+</html>
