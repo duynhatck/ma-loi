@@ -1,6 +1,6 @@
 // Lưu sẵn app để mở được khi không có mạng.
 // Sửa index.html hoặc config.js thì tăng VERSION (tml-v2, tml-v3…) để máy nhân viên nhận bản mới.
-const VERSION = 'tml-v2';
+const VERSION = 'tml-v3';
 const SHELL = ['./', 'index.html', 'config.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 
 self.addEventListener('install', e => {

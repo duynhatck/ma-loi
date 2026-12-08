@@ -44,10 +44,23 @@ header h1{font-size:19px;margin:0;line-height:1.1}
 .mini{display:flex;gap:12px;align-items:center;width:100%;padding:12px 14px;text-align:left;border-radius:16px;border:1px solid var(--line);background:rgba(255,255,255,.03);cursor:pointer}
 .mini .mono{color:var(--cy);min-width:56px}
 .empty{padding:20px;text-align:center;color:var(--mute)}
+#wm{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none;z-index:0;opacity:.2}
+#wm svg{width:min(80vw,540px);height:auto}
+.wrap{position:relative;z-index:1}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
+<div id="wm" aria-hidden="true"><svg viewBox="0 0 600 320">
+ <defs>
+  <linearGradient id="wg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22e3ff"/><stop offset="1" stop-color="#9b6bff"/></linearGradient>
+  <radialGradient id="wh"><stop offset="0" stop-color="#5fd8ff" stop-opacity=".55"/><stop offset=".6" stop-color="#9b6bff" stop-opacity=".18"/><stop offset="1" stop-color="#9b6bff" stop-opacity="0"/></radialGradient>
+  <filter id="wb" x="-20%" y="-40%" width="140%" height="180%"><feGaussianBlur stdDeviation="14"/></filter>
+ </defs>
+ <ellipse cx="300" cy="160" rx="290" ry="150" fill="url(#wh)"/>
+ <text x="300" y="215" text-anchor="middle" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="190" font-weight="900" letter-spacing="14" fill="url(#wg)" filter="url(#wb)">NDN</text>
+ <text x="300" y="215" text-anchor="middle" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="190" font-weight="900" letter-spacing="14" fill="url(#wg)" fill-opacity=".35" stroke="url(#wg)" stroke-width="3">NDN</text>
+</svg></div>
 <div class="wrap">
 <header>
   <img src="icon-192.png" width="36" height="36" alt="" style="border-radius:10px">
