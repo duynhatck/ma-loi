@@ -90,9 +90,19 @@ header h1{font-size:19px;margin:0}
       <p class="small muted" style="margin:0 0 10px">Thêm vào tủ đang chọn: <b id="aiT"></b></p>
       <input class="in" type="file" id="file" accept=".pdf,.docx,.txt,.csv">
       <textarea class="in" id="raw" style="margin-top:10px" placeholder="…hoặc dán nội dung bảng mã lỗi vào đây"></textarea>
-      <div class="row" style="margin-top:10px"><label class="row small"><input type="checkbox" id="tr" checked style="width:18px;height:18px;accent-color:var(--cy)"> Dịch sang tiếng Việt</label><button class="btn pri" id="ext" style="margin-left:auto">AI tách mã lỗi</button></div>
+      <div class="row" style="margin-top:10px"><label class="row small"><input type="checkbox" id="tr" checked style="width:18px;height:18px;accent-color:var(--cy)"> Dịch sang tiếng Việt</label><label class="row small"><input type="checkbox" id="only" checked style="width:18px;height:18px;accent-color:var(--cy)"> Chỉ gửi trang có mã lỗi</label><button class="btn pri" id="ext" style="margin-left:auto">AI tách mã lỗi</button></div>
       <div class="small muted" id="exS" style="margin-top:8px"></div>
       <div class="prog hide" id="prog"><i></i></div>
+      <div class="ext glass" style="margin-top:14px;padding:12px;border-radius:14px">
+        <b>Dùng AI bên ngoài</b> <span class="small muted">— khi Gemini lỗi/bận, dùng ChatGPT, Gemini web, Claude…</span>
+        <ol class="small muted" style="margin:8px 0;padding-left:18px">
+          <li>Bấm <b>Copy câu lệnh</b> → mở ChatGPT/Gemini/Claude → dán câu lệnh và <b>đính kèm file PDF</b>.</li>
+          <li>AI trả về bảng → bấm nút copy của AI (hoặc bôi đen cả bảng) → dán vào ô dưới → <b>Đọc bảng</b>.</li>
+        </ol>
+        <div class="row"><button class="btn" id="cpP">📋 Copy câu lệnh</button><button class="btn" id="cpPT" title="Kèm luôn chữ đã đọc từ file (khi không đính kèm được PDF)">📋 Copy câu lệnh + nội dung file</button></div>
+        <textarea class="in" id="paste" style="margin-top:10px;min-height:120px" placeholder="Dán kết quả AI vào đây (bảng, JSON hoặc mỗi dòng: Mã | Tên lỗi | Nguyên nhân | Cách xử lý)"></textarea>
+        <div class="row" style="margin-top:8px"><span class="small muted" id="psS"></span><button class="btn pri" id="psGo" style="margin-left:auto">Đọc bảng</button></div>
+      </div>
       <div id="pvW" class="hide"><div class="list" id="pv" style="max-height:480px;overflow:auto"></div>
         <div class="row" style="margin-top:10px"><button class="btn" id="pvX">Bỏ</button><button class="btn pri" id="pvAdd" style="margin-left:auto">Thêm vào bản nháp</button></div></div>
     </div>
@@ -229,8 +239,8 @@ $('#publish').onclick = async () => {
 };
 
 /* ---------- AI (Gemini) ---------- */
-$('#gKey').value = LS.get('gKey', ''); $('#gModel').value = LS.get('gModel', 'gemini-2.5-flash');
-$('#gSave').onclick = () => { LS.set('gKey', $('#gKey').value.trim()); LS.set('gModel', $('#gModel').value.trim() || 'gemini-2.5-flash'); toast('Đã lưu'); };
+$('#gKey').value = LS.get('gKey', ''); $('#gModel').value = LS.get('gModel', 'gemini-3.5-flash-lite');
+$('#gSave').onclick = () => { LS.set('gKey', $('#gKey').value.trim()); LS.set('gModel', $('#gModel').value.trim() || 'gemini-3.5-flash-lite'); toast('Đã lưu'); };
 const loadJS = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error('Không tải được thư viện')); document.head.appendChild(s); });
 async function readFile(f) {
   const n = f.name.toLowerCase();
@@ -247,21 +257,43 @@ async function readFile(f) {
 $('#file').onchange = async e => { const f = e.target.files[0]; if (!f) return;
   try { const t = await readFile(f); $('#raw').value = t.trim(); $('#exS').textContent = `Đã đọc ${f.name}: ${t.length.toLocaleString('vi')} ký tự.` + (t.trim().length < 40 ? ' (Rất ít chữ — có thể là PDF scan.)' : ''); }
   catch (err) { $('#exS').textContent = err.message; } };
-const chunks = (t, size = 12000) => { const out = []; let s = t; while (s.length > size) { let cut = s.lastIndexOf('\n', size); if (cut < size * .5) cut = size; out.push(s.slice(0, cut)); s = s.slice(cut); } if (s.trim()) out.push(s); return out; };
-async function gemini(prompt) {
-  const key = LS.get('gKey', ''), model = LS.get('gModel', 'gemini-2.5-flash');
+const pickPages = t => {
+  const pages = t.split(/(?=\n--- Trang \d+ ---\n)/);
+  if (pages.length < 2) return t;
+  const re = /\b(?:E|Er|Err|ERR|F|AL)[\s.\-]?0?\d{1,3}\b/g, kw = /mã lỗi|bảng lỗi|sự cố|fault|error code|troubleshoot/i;
+  const keep = new Set();
+  pages.forEach((p, i) => { if ((p.match(re) || []).length >= 3 || kw.test(p)) { keep.add(i); keep.add(i + 1); } });
+  const out = pages.filter((_, i) => keep.has(i)).join('');
+  return out.trim().length > 200 ? out : t;
+};
+const chunks = (t, size = 30000) => { const out = []; let s = t; while (s.length > size) { let cut = s.lastIndexOf('\n', size); if (cut < size * .5) cut = size; out.push(s.slice(0, cut)); s = s.slice(cut); } if (s.trim()) out.push(s); return out; };
+async function gemini(prompt, tries = 0) {
+  const key = LS.get('gKey', ''), model = LS.get('gModel', 'gemini-3.5-flash-lite');
   if (!key) throw new Error('Chưa nhập Gemini API key (tab Cài đặt).');
   const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseMimeType: 'application/json', temperature: 0.1 } }) });
-  const j = await r.json(); if (!r.ok) throw new Error(j?.error?.message || ('HTTP ' + r.status));
+  const j = await r.json();
+  if (r.status === 429 && tries < 6) {
+    const m = String(j?.error?.message || '').match(/retry in ([\d.]+)s/i);
+    let wait = Math.ceil(m ? +m[1] : 20) + 2;
+    while (wait > 0) { $('#exS').textContent = `Gói miễn phí giới hạn lượt/phút — tự thử lại sau ${wait}s… (đã có ${preview.length} mã)`; await new Promise(o => setTimeout(o, 1000)); wait--; }
+    return gemini(prompt, tries + 1);
+  }
+  if ((r.status === 503 || r.status === 500 || /high demand|overloaded/i.test(j?.error?.message || '')) && tries < 3) {
+    let wait = 8 * (tries + 1);
+    while (wait > 0) { $('#exS').textContent = `Máy chủ Gemini đang quá tải — tự thử lại sau ${wait}s… (lần ${tries + 1}/3)`; await new Promise(o => setTimeout(o, 1000)); wait--; }
+    return gemini(prompt, tries + 1);
+  }
+  if (!r.ok) throw new Error((j?.error?.message || ('HTTP ' + r.status)) + (r.status >= 500 ? ' → Có thể dùng "AI bên ngoài" ở dưới.' : ''));
   return JSON.parse(j.candidates?.[0]?.content?.parts?.map(p => p.text).join('') || '{}'); }
 $('#ext').onclick = async () => {
   const c = D().ctrls.find(c => c.id === cur); if (!c) return toast('Chọn hoặc thêm loại tủ ở tab Mã lỗi trước');
   const txt = $('#raw').value.trim(); if (!txt) return toast('Chưa có nội dung');
-  const parts = chunks(txt), b = $('#ext'), pg = $('#prog'); b.disabled = true; pg.classList.remove('hide'); preview = [];
+  const src = $('#only').checked ? pickPages(txt) : txt, parts = chunks(src), b = $('#ext'), pg = $('#prog'); b.disabled = true; pg.classList.remove('hide'); preview = [];
   try { for (let i = 0; i < parts.length; i++) {
-      $('#exS').textContent = `AI đang phân tích phần ${i+1}/${parts.length}…`; pg.firstChild.style.width = (i / parts.length * 100) + '%';
+      if (i) await new Promise(o => setTimeout(o, 5000));   // giãn cách tránh vượt giới hạn
+      $('#exS').textContent = `AI đang phân tích phần ${i+1}/${parts.length}… (${Math.round(src.length/1000)}k ký tự${src.length < txt.length ? ', đã lọc trang có mã lỗi' : ''})`; pg.firstChild.style.width = (i / parts.length * 100) + '%';
       const r = await gemini(`Bạn là kỹ sư thang máy. Văn bản dưới trích từ tài liệu tủ điều khiển "${c.name}". Chỉ lấy các dòng thuộc BẢNG MÃ LỖI / FAULT CODE (bỏ qua tham số, sơ đồ, mục lục). Không bịa mã không có trong văn bản.
 Trả về JSON: {"codes":[{"code":"E41","name":"tên lỗi","cause":"nguyên nhân","fix":"cách xử lý","sure":true}]}
 - code giữ đúng ký hiệu như tài liệu.
@@ -274,8 +306,58 @@ ${parts[i]}`);
       for (const x of (r?.codes || [])) if (x?.code) preview.push({ code: String(x.code).toUpperCase().trim(), name: String(x.name||''), cause: String(x.cause||''), fix: String(x.fix||''), note: '', sure: x.sure !== false, on: true }); }
     const seen = new Set(); preview = preview.filter(x => { const k = norm(x.code); if (seen.has(k)) return false; seen.add(k); return true; });
     pg.firstChild.style.width = '100%'; $('#exS').textContent = `AI tìm thấy ${preview.length} mã. Kiểm tra rồi bấm thêm.`; renderPv(); }
-  catch (e) { $('#exS').textContent = 'Lỗi AI: ' + e.message; }
+  catch (e) { $('#exS').textContent = 'Lỗi AI: ' + e.message + (preview.length ? ` — vẫn giữ ${preview.length} mã đã tách được.` : ''); if (preview.length) renderPv(); }
   b.disabled = false; setTimeout(() => pg.classList.add('hide'), 800); };
+/* ---------- AI bên ngoài: copy câu lệnh & đọc bảng dán vào ---------- */
+const extPrompt = name => `Bạn là kỹ sư thang máy. Từ tài liệu tủ điều khiển "${name}" (file đính kèm hoặc nội dung bên dưới), hãy lấy ra TOÀN BỘ bảng MÃ LỖI / FAULT CODE (bỏ qua tham số, sơ đồ, mục lục).
+Trả về DUY NHẤT một bảng, mỗi mã một dòng, đúng 4 cột theo thứ tự:
+| Mã | Tên lỗi | Nguyên nhân | Cách xử lý |
+- Mã giữ đúng ký hiệu như tài liệu (vd E41, Er.12).
+- ${$('#tr').checked ? 'Tên lỗi, nguyên nhân, cách xử lý viết tiếng Việt ngắn gọn, đúng thuật ngữ ngành thang máy.' : 'Giữ nguyên ngôn ngữ gốc.'}
+- Trong một ô có nhiều ý thì ngăn cách bằng dấu " ; " (không xuống dòng trong ô).
+- Không bịa mã không có trong tài liệu. Không viết thêm lời giải thích ngoài bảng.`;
+async function copyText(t) {
+  try { await navigator.clipboard.writeText(t); return true; }
+  catch (e) { const ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (x) {} ta.remove(); return ok; }
+}
+$('#cpP').onclick = async () => { const c = D().ctrls.find(c => c.id === cur); if (!c) return toast('Chọn tủ ở tab Mã lỗi trước');
+  toast(await copyText(extPrompt(c.name)) ? 'Đã copy câu lệnh — dán vào AI và đính kèm file PDF' : 'Không copy được, hãy thử lại'); };
+$('#cpPT').onclick = async () => { const c = D().ctrls.find(c => c.id === cur); if (!c) return toast('Chọn tủ ở tab Mã lỗi trước');
+  const txt = $('#raw').value.trim(); if (!txt) return toast('Chưa có nội dung file — chọn file hoặc dán văn bản ở ô trên');
+  const src = $('#only').checked ? pickPages(txt) : txt;
+  const ok = await copyText(extPrompt(c.name) + '\n\nNỘI DUNG TÀI LIỆU:\n' + src);
+  toast(ok ? `Đã copy câu lệnh + ${Math.round(src.length / 1000)}k ký tự nội dung` : 'Không copy được, hãy thử lại'); };
+function parsePasted(t) {
+  t = String(t || '').replace(/\r/g, '').trim(); if (!t) return [];
+  const out = [], clean = v => String(v ?? '').replace(/<br\s*\/?>/gi, '\n').replace(/\s*;\s*/g, '\n').replace(/\*\*/g, '').trim();
+  /* 1) JSON */
+  const jm = t.match(/[\[{][\s\S]*[\]}]/);
+  if (jm) { try { let j = JSON.parse(jm[0]); if (!Array.isArray(j)) j = j.codes || j.data || j.items || [];
+      for (const x of j) { const code = x.code ?? x.ma ?? x['mã'] ?? x.Code; if (code) out.push({ code, name: x.name ?? x.ten ?? x['tên'] ?? '', cause: x.cause ?? x.nguyen_nhan ?? '', fix: x.fix ?? x.cach_xu_ly ?? x.solution ?? '' }); }
+      if (out.length) return out.map(x => ({ code: String(x.code).toUpperCase().trim(), name: clean(x.name), cause: clean(x.cause), fix: clean(x.fix) })); } catch (e) {} }
+  /* 2) bảng: tab (copy từ Excel/Sheets/web) hoặc | (markdown) */
+  for (let line of t.split('\n')) {
+    line = line.trim(); if (!line || /^\|?\s*:?-{2,}/.test(line)) continue;
+    let cells;
+    if (line.includes('\t')) cells = line.split('\t');
+    else if (line.includes('|')) cells = line.replace(/^\|/, '').replace(/\|$/, '').split('|');
+    else { const m = line.match(/^([A-Za-z]{0,4}[\s.\-]?\d{1,4}[A-Za-z]?)\s*[:\-–]\s*(.+)$/); if (!m) continue; cells = [m[1], m[2]]; }
+    cells = cells.map(c => c.trim());
+    const code = cells[0].replace(/\*\*/g, '').trim();
+    if (!/\d/.test(code) || code.length > 12 || /^(mã|ma|code|stt)$/i.test(code)) continue;
+    out.push({ code: code.toUpperCase(), name: clean(cells[1]), cause: clean(cells[2]), fix: clean(cells.slice(3).join(' ; ')) });
+  }
+  return out;
+}
+$('#psGo').onclick = () => {
+  const c = D().ctrls.find(c => c.id === cur); if (!c) return toast('Chọn tủ ở tab Mã lỗi trước');
+  const rows = parsePasted($('#paste').value);
+  if (!rows.length) { $('#psS').textContent = 'Không đọc được mã nào — kiểm tra lại nội dung dán vào.'; return; }
+  const seen = new Set(); preview = rows.filter(x => { const k = norm(x.code); if (seen.has(k)) return false; seen.add(k); return true; })
+    .map(x => ({ ...x, note: '', sure: !!(x.name || x.cause), on: true }));
+  $('#psS').textContent = `Đọc được ${preview.length} mã — kiểm tra bên dưới rồi bấm thêm.`; renderPv();
+  $('#pvW').scrollIntoView({ behavior: 'smooth', block: 'start' });
+};
 function renderPv() {
   const c = D().ctrls.find(c => c.id === cur), have = new Set((c?.codes||[]).map(x => norm(x.code)));
   $('#pvW').classList.toggle('hide', !preview.length);
