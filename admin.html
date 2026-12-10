@@ -75,6 +75,7 @@ header h1{font-size:19px;margin:0}
       <h2>Loại tủ</h2>
       <div class="chips" id="cChips"></div>
       <div class="row" style="margin-top:8px"><input class="in" id="newC" placeholder="Tên tủ mới, vd: STEP AS380" style="flex:1 1 220px"><button class="btn" id="addC">+ Thêm tủ</button></div>
+      <div class="row" style="margin-top:8px" id="cMove"><span class="small muted">Vị trí tủ đang chọn:</span><button class="btn" id="mvFirst" title="Đưa lên đầu">⇤ Lên đầu</button><button class="btn" id="mvLeft">← Trước</button><button class="btn" id="mvRight">Sau →</button><button class="btn" id="mvLast" title="Đưa xuống cuối">Cuối ⇥</button></div>
       <div class="row" style="margin-top:8px" id="cOps"><input class="in" id="renC" style="flex:1 1 220px" aria-label="Tên tủ"><button class="btn" id="renB">Đổi tên</button><button class="btn dng" id="delC">Xóa tủ</button></div>
     </div>
     <div class="pan glass">
@@ -191,7 +192,7 @@ function render() {
   if (!cs.find(c => c.id === cur)) cur = cs[0]?.id || null;
   const c = d.ctrls.find(c => c.id === cur);
   $('#cChips').innerHTML = cs.map(x => `<button class="chip${x.id===cur?' on':''}" data-id="${esc(x.id)}">${esc(x.name)} · ${x.codes.length}</button>`).join('') || '<span class="small muted">Chưa có tủ nào.</span>';
-  $('#cOps').classList.toggle('hide', !c); $('#renC').value = c?.name || '';
+  $('#cOps').classList.toggle('hide', !c); $('#cMove').classList.toggle('hide', !c); $('#renC').value = c?.name || '';
   $('#lt').textContent = c ? `Mã lỗi · ${c.name}` : 'Mã lỗi'; $('#addK').disabled = !c; $('#aiT').textContent = c?.name || '(chưa chọn)';
   const q = $('#flt').value.trim(), f = fold(q), k = norm(q);
   const rows = (c?.codes||[]).map((x,i)=>[x,i]).filter(([x]) => !q || norm(x.code).startsWith(k) || fold(x.name+' '+x.cause+' '+x.fix).includes(f))
@@ -205,6 +206,16 @@ $('#flt').oninput = render;
 $('#addC').onclick = () => { const n = $('#newC').value.trim(); if (!n) return $('#newC').focus(); const d = touch();
   if (d.ctrls.some(c => c.name.toLowerCase() === n.toLowerCase())) return toast('Tên tủ đã có');
   const id = 'new-' + Date.now(); d.ctrls.push({ id, name: n, order: d.ctrls.length, codes: [] }); cur = id; $('#newC').value = ''; saveDraft(); };
+function moveCtrl(to) {
+  const d = touch(), list = sortC(d.ctrls), i = list.findIndex(c => c.id === cur); if (i < 0) return;
+  const j = to === 'first' ? 0 : to === 'last' ? list.length - 1 : Math.max(0, Math.min(list.length - 1, i + to));
+  if (i === j) return;
+  const [c] = list.splice(i, 1); list.splice(j, 0, c);
+  list.forEach((x, k) => x.order = k); saveDraft();
+  $('#cChips [data-id="' + CSS.escape(cur) + '"]')?.scrollIntoView({ inline: 'center', block: 'nearest' });
+}
+$('#mvFirst').onclick = () => moveCtrl('first'); $('#mvLast').onclick = () => moveCtrl('last');
+$('#mvLeft').onclick = () => moveCtrl(-1); $('#mvRight').onclick = () => moveCtrl(1);
 $('#renB').onclick = () => { const n = $('#renC').value.trim(); if (n) { touch().ctrls.find(c => c.id === cur).name = n; saveDraft(); } };
 let delArm = false;
 $('#delC').onclick = () => { if (!delArm) { delArm = true; $('#delC').textContent = 'Bấm lần nữa để xóa'; return; }
